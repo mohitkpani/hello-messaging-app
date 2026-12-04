@@ -9,6 +9,17 @@ let pendingReject = null;
 // Keep subscriptions so they can be restored after reconnection.
 const subscriptions = new Map();
 
+// WebSocket URL for local development and production.
+const getWebSocketUrl = () => {
+  const apiUrl = import.meta.env.VITE_API_URL;
+
+  if (apiUrl) {
+    return `${apiUrl.replace(/\/$/, "")}/ws`;
+  }
+
+  return "/ws";
+};
+
 function subscribeEntry(client, key, entry) {
   if (!client?.connected || entry.subscription) {
     return;
@@ -95,7 +106,7 @@ const webSocketService = {
       }
 
       const client = new Client({
-        webSocketFactory: () => new SockJS("/ws"),
+        webSocketFactory: () => new SockJS(getWebSocketUrl()),
 
         beforeConnect: async () => {
           const token = localStorage.getItem("hello_token");
@@ -182,7 +193,6 @@ const webSocketService = {
 
     try {
       const client = await webSocketService.connect();
-
       subscribeEntry(client, key, entry);
     } catch (error) {
       removeSubscriptionCallback(key, callback);
@@ -205,7 +215,6 @@ const webSocketService = {
 
     try {
       const client = await webSocketService.connect();
-
       subscribeEntry(client, key, entry);
     } catch (error) {
       removeSubscriptionCallback(key, callback);
@@ -240,7 +249,6 @@ const webSocketService = {
 
     try {
       const client = await webSocketService.connect();
-
       subscribeEntry(client, key, entry);
     } catch (error) {
       removeSubscriptionCallback(key, callback);

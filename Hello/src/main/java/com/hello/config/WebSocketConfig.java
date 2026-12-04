@@ -1,6 +1,8 @@
 
 package com.hello.config;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -21,24 +23,24 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
-
         config.enableSimpleBroker("/topic", "/queue");
-
         config.setApplicationDestinationPrefixes("/app");
     }
 
+    @Override
+    public void registerStompEndpoints(StompEndpointRegistry registry) {
 
-@Override
-public void registerStompEndpoints(StompEndpointRegistry registry) {
-    registry.addEndpoint("/ws")
-            .setAllowedOriginPatterns("*")
-            .withSockJS();
-}
-
+        registry.addEndpoint("/ws")
+                .setAllowedOrigins(
+                        "http://localhost:5173",
+                        "http://192.168.0.124:5173",
+                        "https://hello-frontend-nine.vercel.app")
+                .withSockJS();
+    }
 
     @Override
-    public void configureClientInboundChannel(ChannelRegistration registration) {
-
+    public void configureClientInboundChannel(
+            ChannelRegistration registration) {
         registration.interceptors(webSocketAuthInterceptor);
     }
 }
