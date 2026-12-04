@@ -1,0 +1,66 @@
+:root {
+  /* HELLO green theme */
+  --hello-primary: #075e54;
+  --hello-secondary: #128c7e;
+  --hello-accent: #25d366;
+  --hello-light-green: #dcf8c6;
+
+  /* Backgrounds */
+  --hello-background: #f0f2f5;
+  --hello-surface: #ffffff;
+  --hello-chat-background: #efeae2;
+
+  /* Text */
+  --hello-text: #111b21;
+  --hello-muted: #667781;
+  --hello-border: #e9edef;
+
+  /* Status */
+  --hello-error: #d93025;
+  --hello-success: #25a55b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--hello-background);
+  color: var(--hello-text);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+@media (max-width: 600px) {
+  body {
+    overflow-x: hidden;
+  }
+}

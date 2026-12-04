@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>HELLO WebSocket Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: 30px auto; }
+        input, button { padding: 10px; margin: 5px; }
+        input { width: 90%; }
+        #messages p { background: #eee; padding: 10px; }
+    </style>
+</head>
+<body>
+
+<h2>HELLO - WebSocket Test</h2>
+
+<input id="token" placeholder="Paste JWT Token">
+<button onclick="connect()">Connect</button>
+
+<p id="status">Not connected</p>
+<p id="user"></p>
+<p id="presence">Waiting for presence...</p>
+<p id="typing"></p>
+
+<button onclick="sendTyping(true)">Start Typing</button>
+<button onclick="sendTyping(false)">Stop Typing</button>
+
+<h3>Messages</h3>
+<div id="messages"></div>
+
+<h3>Notifications</h3>
+<div id="notifications"></div>
+
+<script>
+let client;
+let myPhone, otherPhone;
+let myName, otherName;
+
+const conversationId = 1;
+
+function getPhone(token) {
+    return JSON.parse(atob(
+        token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+    )).sub;
+}
+
+function nameOf(phone) {
+    if (phone === "9123456789") return "Rahul";
+    if (phone === "9876543210") return "Priya";
+    return phone || "Unknown";
+}
+
+function connect() {
+    const token = document.getElementById("token").value.trim();
+
+    if (!token) return alert("Enter JWT token");
+
+    try {
+        myPhone = getPhone(token);
+    } catch {
+        return alert("Invalid JWT token");
+    }
+
+    otherPhone = myPhone === "9123456789"
+        ? "9876543210" : "9123456789";
+
+    myName = nameOf(myPhone);
+    otherName = nameOf(otherPhone);
+
+    document.getElementById("user").innerText =
+        myName + " chatting with " + otherName;
+
+    if (client) client.deactivate();
+
+    client = new StompJs.Client({
+        brokerURL: "ws://localhost:8080/ws",
+        connectHeaders: {
+            Authorization: "Bearer " + token
+        },
+        reconnectDelay: 5000,
+
+        onConnect: () => {
+            document.getElementById("status").innerText =
+                "Connected as " + myName;
+
+            // Messages and delivery receipts
+            client.subscribe(
+                "/topic/conversation/" + conversationId,
+                message => {
+                    const data = JSON.parse(message.body);
+                    const p = document.createElement("p");
+
+                    if (data.type === "STATUS_UPDATE") {
+                        p.innerText =
+                            "Message " + data.messageId +
+                            " | " + data.status +
+                            " | By: " + nameOf(data.updatedBy);
+                    } else {
+                        p.innerText =
+                            nameOf(data.sender) + ": " + data.content +
+                            " | " + (data.status || "SENT");
+                    }
+
+                    document.getElementById("messages").appendChild(p);
+
+                    // Automatically acknowledge received messages
+                    if (data.type !== "STATUS_UPDATE" &&
+                        data.messageId &&
+                        data.sender &&
+                        data.sender !== myPhone) {
+
+                        client.publish({
+                            destination: "/app/delivered/" + conversationId,
+                            body: JSON.stringify({
+                                messageId: data.messageId
+                            })
+                        });
+                    }
+                }
+            );
+
+            // Typing indicator
+            client.subscribe(
+                "/topic/conversation/" + conversationId + "/typing",
+                message => {
+                    const data = JSON.parse(message.body);
+
+                    if (data.sender === myPhone) return;
+
+                    document.getElementById("typing").innerText =
+                        data.typing ? nameOf(data.sender) + " is typing..." : "";
+                }
+            );
+
+            // Presence updates
+            fetch("/api/users/" + otherPhone + "/presence", {
+                headers: { Authorization: "Bearer " + token }
+            })
+            .then(r => r.json())
+            .then(showPresence);
+
+            client.subscribe("/topic/presence/" + otherPhone, message => {
+                showPresence(JSON.parse(message.body));
+            });
+
+            // Notifications
+            client.subscribe("/topic/notifications/" + myPhone, message => {
+                const data = JSON.parse(message.body);
+                const p = document.createElement("p");
+
+                p.innerText = "Notification from " +
+                    (data.senderName || nameOf(data.sender)) +
+                    ": " + data.content;
+
+                document.getElementById("notifications").prepend(p);
+            });
+        },
+
+        onStompError: frame => {
+            document.getElementById("status").innerText =
+                "STOMP Error: " + frame.headers.message;
+        }
+    });
+
+    client.activate();
+}
+
+function showPresence(data) {
+    document.getElementById("presence").innerText =
+        otherName + " is " + (data.online ? "Online" : "Offline");
+}
+
+function sendTyping(value) {
+    if (!client || !client.connected)
+        return alert("Connect first");
+
+    client.publish({
+        destination: "/app/typing/" + conversationId,
+        body: JSON.stringify({ typing: value })
+    });
+}
+</script>
+
+</body>
+</html>

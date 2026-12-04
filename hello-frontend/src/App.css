@@ -1,0 +1,23 @@
+.chat-placeholder {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background: var(--hello-background);
+  color: var(--hello-text);
+  text-align: center;
+}
+
+.chat-placeholder h1 {
+  margin-bottom: 12px;
+  color: var(--hello-primary);
+  font-size: 30px;
+}
+
+.chat-placeholder p {
+  margin: 5px 0;
+  color: var(--hello-muted);
+  font-size: 15px;
+}
